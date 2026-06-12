@@ -1,0 +1,370 @@
+let equipos =
+JSON.parse(localStorage.getItem("equipos")) || [];
+
+let fallas =
+JSON.parse(localStorage.getItem("fallas")) || [];
+
+function mostrar(id){
+
+document
+.querySelectorAll(".pantalla")
+.forEach(p=>p.classList.remove("activa"));
+
+document
+.getElementById(id)
+.classList.add("activa");
+
+}
+
+function guardarEquipo(){
+
+let nombre =
+document.getElementById("nombreEquipo").value;
+
+let ubicacion =
+document.getElementById("ubicacionEquipo").value;
+
+if(!nombre){
+alert("Ingrese un nombre");
+return;
+}
+
+let id =
+"EQ-" +
+Date.now();
+
+equipos.push({
+id,
+nombre,
+ubicacion
+});
+
+localStorage.setItem(
+"equipos",
+JSON.stringify(equipos)
+);
+
+document.getElementById(
+"nombreEquipo"
+).value="";
+
+document.getElementById(
+"ubicacionEquipo"
+).value="";
+
+cargarEquipos();
+
+alert("Equipo guardado");
+
+}
+
+function cargarEquipos(){
+
+const lista =
+document.getElementById(
+"listaEquipos"
+);
+
+const select =
+document.getElementById(
+"equipoSelect"
+);
+
+lista.innerHTML="";
+select.innerHTML="";
+
+equipos.forEach((e,index)=>{
+
+select.innerHTML += `
+<option value="${index}">
+${e.nombre}
+</option>
+`;
+
+lista.innerHTML += `
+
+<div class="equipo">
+
+<b>${e.nombre}</b>
+
+<br>
+
+ID QR:
+${e.id}
+
+<br>
+
+Ubicación:
+${e.ubicacion}
+
+<div id="qr${index}" class="qr-box"></div>
+
+</div>
+
+`;
+
+});
+
+setTimeout(()=>{
+
+equipos.forEach((e,index)=>{
+
+new QRCode(
+document.getElementById(`qr${index}`),
+{
+text:e.id,
+width:120,
+height:120
+}
+);
+
+});
+
+},100);
+
+}
+
+function guardarFalla(){
+
+let idx =
+document.getElementById(
+"equipoSelect"
+).value;
+
+if(idx===""){
+alert("No hay equipos");
+return;
+}
+
+let equipo =
+equipos[idx];
+
+let titulo =
+document.getElementById(
+"tituloFalla"
+).value;
+
+let prioridad =
+document.getElementById(
+"prioridad"
+).value;
+
+let detalle =
+document.getElementById(
+"detalleFalla"
+).value;
+
+fallas.push({
+
+equipoId:equipo.id,
+equipo:equipo.nombre,
+titulo,
+prioridad,
+detalle,
+fecha:new Date().toLocaleString()
+
+});
+
+localStorage.setItem(
+"fallas",
+JSON.stringify(fallas)
+);
+
+document.getElementById(
+"tituloFalla"
+).value="";
+
+document.getElementById(
+"detalleFalla"
+).value="";
+
+cargarHistorial();
+
+alert("Falla registrada");
+
+}
+
+function cargarHistorial(){
+
+let lista =
+document.getElementById(
+"listaHistorial"
+);
+
+lista.innerHTML="";
+
+[...fallas]
+.reverse()
+.forEach(f=>{
+
+let clase="baja";
+
+if(f.prioridad==="Alta")
+clase="alta";
+
+if(f.prioridad==="Media")
+clase="media";
+
+lista.innerHTML += `
+
+<div class="falla">
+
+<b>${f.titulo}</b>
+
+<br><br>
+
+Equipo:
+${f.equipo}
+
+<br>
+
+ID:
+${f.equipoId}
+
+<br>
+
+Fecha:
+${f.fecha}
+
+<br>
+
+<span class="estado ${clase}">
+${f.prioridad}
+</span>
+
+<br><br>
+
+${f.detalle}
+
+</div>
+
+`;
+
+});
+
+}
+
+let scannerActivo=false;
+
+function iniciarEscaner(){
+
+if(scannerActivo)
+return;
+
+scannerActivo=true;
+
+const qrScanner =
+new Html5Qrcode("reader");
+
+qrScanner.start(
+{
+facingMode:"environment"
+},
+{
+fps:10,
+qrbox:250
+},
+(codigo)=>{
+
+buscarEquipoPorQR(codigo);
+
+qrScanner.stop();
+
+scannerActivo=false;
+
+},
+()=>{}
+);
+
+}
+
+function buscarEquipoPorQR(codigo){
+
+let equipo =
+equipos.find(
+e=>e.id===codigo
+);
+
+let contenedor =
+document.getElementById(
+"resultadoQR"
+);
+
+if(!equipo){
+
+contenedor.innerHTML=`
+
+<div class="card">
+Equipo no encontrado
+</div>
+
+`;
+
+return;
+
+}
+
+let historial =
+fallas.filter(
+f=>f.equipoId===codigo
+);
+
+let html=`
+
+<div class="card">
+
+<h2>${equipo.nombre}</h2>
+
+<p><b>ID:</b> ${equipo.id}</p>
+
+<p><b>Ubicación:</b>
+${equipo.ubicacion}</p>
+
+</div>
+
+`;
+
+if(historial.length===0){
+
+html += `
+
+<div class="card">
+
+No existen fallas registradas
+
+</div>
+
+`;
+
+}else{
+
+historial.forEach(f=>{
+
+html += `
+
+<div class="falla">
+
+<b>${f.titulo}</b>
+
+<br>
+
+${f.fecha}
+
+<br><br>
+
+${f.detalle}
+
+</div>
+
+`;
+
+});
+
+}
+
+contenedor.innerHTML=html;
+
+}
+
+cargarEquipos();
+cargarHistorial();

@@ -1,0 +1,150 @@
+<div class="phone">
+
+  <div class="app-header">
+    <h1>🔧 ToolFix</h1>
+    <p>Gestión de Mantenimiento</p>
+  </div>
+
+  <div class="tabs">
+
+    <button onclick="mostrar('equipos')" class="tab-btn">
+      Equipos
+    </button>
+
+    <button onclick="mostrar('fallas')" class="tab-btn">
+      Fallas
+    </button>
+
+    <button onclick="mostrar('historial')" class="tab-btn">
+      Historial
+    </button>
+
+    <button onclick="mostrar('buscar')" class="tab-btn">
+      QR
+    </button>
+
+  </div>
+
+  <!-- EQUIPOS -->
+
+  <section id="equipos" class="pantalla activa">
+
+    <div class="card">
+
+      <h2>Nuevo Equipo</h2>
+
+      <input
+        type="text"
+        id="nombreEquipo"
+        placeholder="Nombre del equipo">
+
+      <input
+        type="text"
+        id="ubicacionEquipo"
+        placeholder="Ubicación">
+
+      <button
+        class="btn"
+        onclick="guardarEquipo()">
+
+        Guardar Equipo
+
+      </button>
+
+    </div>
+
+    <div class="card">
+
+      <h2>Equipos Registrados</h2>
+
+      <div id="listaEquipos"></div>
+
+    </div>
+
+  </section>
+
+  <!-- FALLAS -->
+
+  <section id="fallas" class="pantalla">
+
+    <div class="card">
+
+      <h2>Registrar Falla</h2>
+
+      <select id="equipoSelect"></select>
+
+      <input
+        type="text"
+        id="tituloFalla"
+        placeholder="Título de la falla">
+
+      <select id="prioridad">
+
+        <option>Alta</option>
+        <option>Media</option>
+        <option>Baja</option>
+
+      </select>
+
+      <textarea
+        id="detalleFalla"
+        placeholder="Descripción de la falla">
+      </textarea>
+
+      <button
+        class="btn"
+        onclick="guardarFalla()">
+
+        Guardar Falla
+
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- HISTORIAL -->
+
+  <section id="historial" class="pantalla">
+
+    <div class="card">
+
+      <h2>Historial de Fallas</h2>
+
+      <div id="listaHistorial"></div>
+
+    </div>
+
+  </section>
+
+  <!-- BUSCAR QR -->
+
+  <section id="buscar" class="pantalla">
+
+    <div class="card">
+
+      <h2>Escanear QR</h2>
+
+      <button
+        class="btn"
+        onclick="iniciarEscaner()">
+
+        📷 Iniciar Cámara
+
+      </button>
+
+      <div id="reader"></div>
+
+    </div>
+
+    <div id="resultadoQR"></div>
+
+  </section>
+
+</div>
+
+<!-- LIBRERÍAS -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
