@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToolFix</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{background:#dfe4ea;display:flex;justify-content:center;padding:20px}
+.phone{width:390px;min-height:844px;background:#f4f6fb;border-radius:35px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.app-header{background:#5b3df5;color:#fff;padding:25px;text-align:center}
+.tabs{display:flex;overflow-x:auto;background:#fff;padding:10px;gap:8px}
+.tab-btn{border:none;background:#eef2ff;padding:10px 15px;border-radius:12px;cursor:pointer;font-weight:600}
+.pantalla{display:none;padding:15px}.activa{display:block}
+.card{background:#fff;padding:15px;border-radius:15px;margin-bottom:15px;box-shadow:0 3px 12px rgba(0,0,0,.08)}
+input,textarea,select{width:100%;padding:12px;margin-top:10px;border:1px solid #ddd;border-radius:10px}
+textarea{height:100px;resize:none}
+.btn{width:100%;padding:12px;margin-top:12px;border:none;border-radius:10px;background:#5b3df5;color:#fff;font-weight:bold;cursor:pointer}
+.equipo,.falla{padding:15px;border-radius:12px;margin-top:10px;background:#fff}
+.equipo{border-left:5px solid #5b3df5}
+.falla{border-left:5px solid #ff4d4d}
+.qr-box{display:flex;justify-content:center;margin-top:10px}
+.estado{display:inline-block;padding:5px 10px;border-radius:20px;color:#fff}
+.estado-pendiente{background:#dc2626}.estado-proceso{background:#f59e0b}.estado-resuelto{background:#16a34a}
+.foto-falla{width:100%;border-radius:10px;margin-top:10px}
+#reader{margin-top:15px}
+@media(max-width:450px){body{padding:0;background:#fff}.phone{width:100%;min-height:100vh;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="app-header"><h1>🔧 ToolFix</h1><p>Gestión de Mantenimiento</p></div>
+
+<div class="tabs">
+<button class="tab-btn" onclick="mostrar('equipos')">Equipos</button>
+<button class="tab-btn" onclick="mostrar('fallas')">Fallas</button>
+<button class="tab-btn" onclick="mostrar('historial')">Historial</button>
+<button class="tab-btn" onclick="mostrar('buscar')">QR</button>
+</div>
+
+<section id="equipos" class="pantalla activa">
+<div class="card">
+<h2>Nuevo Equipo</h2>
+<input id="nombreEquipo" placeholder="Nombre del equipo">
+<input id="ubicacionEquipo" placeholder="Ubicación">
+<button class="btn" onclick="guardarEquipo()">Guardar Equipo</button>
+</div>
+<div class="card"><h2>Equipos Registrados</h2><div id="listaEquipos"></div></div>
+</section>
+
+<section id="fallas" class="pantalla">
+<div class="card">
+<h2>Registrar Falla</h2>
+<select id="equipoSelect"></select>
+<input id="tituloFalla" placeholder="Título de la falla">
+<input id="tecnico" placeholder="Técnico responsable">
+<select id="prioridad"><option>Alta</option><option>Media</option><option>Baja</option></select>
+<select id="estado"><option>Pendiente</option><option>En proceso</option><option>Resuelto</option></select>
+<input type="file" id="fotoFalla" accept="image/*">
+<textarea id="detalleFalla" placeholder="Descripción"></textarea>
+<button class="btn" onclick="guardarFalla()">Guardar Falla</button>
+</div>
+</section>
+
+<section id="historial" class="pantalla"><div class="card"><h2>Historial</h2><div id="listaHistorial"></div></div></section>
+
+<section id="buscar" class="pantalla">
+<div class="card">
+<h2>Escanear QR</h2>
+<button class="btn" onclick="iniciarEscaner()">📷 Iniciar Cámara</button>
+<div id="reader"></div>
+</div>
+<div id="resultadoQR"></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+let equipos=JSON.parse(localStorage.getItem("equipos"))||[];
+let fallas=JSON.parse(localStorage.getItem("fallas"))||[];
+
+function mostrar(id){document.querySelectorAll(".pantalla").forEach(x=>x.classList.remove("activa"));document.getElementById(id).classList.add("activa");}
+
+function guardarEquipo(){
+let nombre=nombreEquipo.value.trim();
+if(!nombre)return alert("Ingrese un nombre");
+equipos.push({id:"EQ-"+Date.now(),nombre,ubicacion:ubicacionEquipo.value});
+localStorage.setItem("equipos",JSON.stringify(equipos));
+nombreEquipo.value="";ubicacionEquipo.value="";
+cargarEquipos();
+}
+
+function cargarEquipos(){
+listaEquipos.innerHTML="";equipoSelect.innerHTML="";
+equipos.forEach((e,i)=>{
+equipoSelect.innerHTML+=`<option value="${i}">${e.nombre}</option>`;
+listaEquipos.innerHTML+=`<div class="equipo"><b>${e.nombre}</b><br>ID: ${e.id}<br>Ubicación: ${e.ubicacion}<div id="qr${i}" class="qr-box"></div></div>`;
+});
+setTimeout(()=>equipos.forEach((e,i)=>new QRCode(document.getElementById("qr"+i),{text:e.id,width:120,height:120})),50);
+}
+
+function guardarFalla(){
+let eq=equipos[equipoSelect.value];
+if(!eq)return alert("No hay equipos");
+let archivo=fotoFalla.files[0];
+let reader=new FileReader();
+reader.onload=(ev)=>guardar(ev.target.result||"");
+if(archivo) reader.readAsDataURL(archivo); else guardar("");
+
+function guardar(img){
+fallas.push({
+equipoId:eq.id,equipo:eq.nombre,titulo:tituloFalla.value,tecnico:tecnico.value,
+prioridad:prioridad.value,estado:estado.value,detalle:detalleFalla.value,foto:img,
+fecha:new Date().toLocaleString()
+});
+localStorage.setItem("fallas",JSON.stringify(fallas));
+cargarHistorial();
+alert("Falla registrada");
+}
+}
+
+function cargarHistorial(){
+listaHistorial.innerHTML="";
+[...fallas].reverse().forEach(f=>{
+let c=f.estado=="Resuelto"?"estado-resuelto":f.estado=="En proceso"?"estado-proceso":"estado-pendiente";
+listaHistorial.innerHTML+=`<div class="falla"><b>${f.titulo}</b><br><br>Equipo: ${f.equipo}<br>Técnico: ${f.tecnico||"-"}<br>Fecha: ${f.fecha}<br><br><span class="estado ${c}">${f.estado}</span><br><br>${f.detalle}${f.foto?`<img src="${f.foto}" class="foto-falla">`:""}</div>`;
+});
+}
+
+let scannerActivo=false;
+function iniciarEscaner(){
+if(scannerActivo)return;
+scannerActivo=true;
+const qr=new Html5Qrcode("reader");
+qr.start({facingMode:"environment"},{fps:10,qrbox:250},txt=>{buscarEquipoPorQR(txt);qr.stop();scannerActivo=false;},()=>{});
+}
+
+function buscarEquipoPorQR(codigo){
+let equipo=equipos.find(e=>e.id===codigo);
+if(!equipo){resultadoQR.innerHTML='<div class="card">Equipo no encontrado</div>';return;}
+let historial=fallas.filter(f=>f.equipoId===codigo);
+let html=`<div class="card"><h2>${equipo.nombre}</h2><p><b>ID:</b> ${equipo.id}</p><p><b>Ubicación:</b> ${equipo.ubicacion}</p></div>`;
+historial.forEach(f=>html+=`<div class="falla"><b>${f.titulo}</b><br>${f.fecha}<br><br>Técnico: ${f.tecnico||"-"}<br>Estado: ${f.estado}<br><br>${f.detalle}${f.foto?`<img src="${f.foto}" class="foto-falla">`:""}</div>`);
+resultadoQR.innerHTML=html;
+}
+cargarEquipos();cargarHistorial();
+</script>
+</body></html>
